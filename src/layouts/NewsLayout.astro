@@ -1,0 +1,110 @@
+---
+/**
+ * NewsLayout — 资讯页模版
+ *
+ * Frontmatter 字段：
+ *   title        文章标题
+ *   description  Meta description
+ *   keywords     关键词数组
+ *   publishDate  发布日期 YYYY-MM-DD
+ *   updatedDate  更新日期（可选）
+ *   tags         标签数组（可选）
+ *   ogImage      OG图片（可选）
+ */
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+const { frontmatter } = Astro.props;
+
+const {
+  title,
+  description,
+  keywords = [],
+  publishDate,
+  updatedDate,
+  tags = [],
+  ogImage,
+} = frontmatter;
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: title,
+  description,
+  author: { '@type': 'Organization', name: 'HuntedRadar' },
+  publisher: {
+    '@type': 'Organization',
+    name: 'HuntedRadar',
+    url: 'https://huntedradar.com',
+  },
+  datePublished: publishDate,
+  ...(updatedDate ? { dateModified: updatedDate } : {}),
+};
+
+const breadcrumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'News', href: '/news/' },
+  { label: title },
+];
+---
+
+<BaseLayout title={title} description={description} keywords={keywords} ogImage={ogImage} schema={schema}>
+  <div class="max-w-3xl mx-auto px-4 py-10">
+
+    <Breadcrumb items={breadcrumbs} />
+
+    <header class="mb-8">
+      <!-- 标签 -->
+      {tags.length > 0 && (
+        <div class="flex flex-wrap gap-2 mb-4">
+          {tags.map((tag: string) => (
+            <span class="text-xs font-semibold bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 leading-tight mb-4">
+        {title}
+      </h1>
+
+      <div class="flex items-center gap-3 text-sm text-gray-400">
+        <span>By HuntedRadar</span>
+        <span>·</span>
+        <time datetime={publishDate}>{publishDate}</time>
+        {updatedDate && (
+          <>
+            <span>·</span>
+            <span>Updated {updatedDate}</span>
+          </>
+        )}
+      </div>
+    </header>
+
+    <!-- 正文 -->
+    <article class="prose prose-gray max-w-none
+      prose-h2:text-2xl prose-h2:font-bold prose-h2:mt-10 prose-h2:mb-4
+      prose-h3:text-xl prose-h3:font-semibold prose-h3:mt-8 prose-h3:mb-3
+      prose-p:leading-relaxed prose-p:text-gray-700
+      prose-a:text-brand-600 prose-a:no-underline hover:prose-a:underline
+      prose-li:text-gray-700">
+      <slot />
+    </article>
+
+    <!-- 底部标签 -->
+    {tags.length > 0 && (
+      <div class="mt-12 pt-6 border-t border-gray-100">
+        <p class="text-sm text-gray-400 mb-2">Tagged:</p>
+        <div class="flex flex-wrap gap-2">
+          {tags.map((tag: string) => (
+            <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      </div>
+    )}
+
+  </div>
+</BaseLayout>

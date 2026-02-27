@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const seo = {
+  title: 'Reviews — Notable Product Hunt Launches',
+  description: 'Quick takes and deep dives on the most notable new products launching on Product Hunt. Updated weekly.',
+  keywords: ['product hunt reviews', 'new ai tools 2025', 'software quick take'],
+};
+
+// 动态读取所有 review md 文件的 frontmatter
+const reviewFiles = import.meta.glob('./*.md', { eager: true });
+
+const reviews = Object.entries(reviewFiles)
+  .map(([filepath, mod]: [string, any]) => {
+    const slug = filepath.replace('./', '').replace('.md', '');
+    const fm = mod.frontmatter;
+    return {
+      slug,
+      product: fm.product ?? slug,
+      tagline: fm.tagline ?? '',
+      category: fm.category ?? '',
+      publishDate: fm.publishDate ?? '',
+    };
+  })
+  .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+
+const categoryColors: Record<string, string> = {
+  'Developer Tools': 'bg-purple-100 text-purple-700',
+  'AI Search':       'bg-blue-100 text-blue-700',
+  Productivity:      'bg-green-100 text-green-700',
+  Security:          'bg-red-100 text-red-700',
+  'AI Automation':   'bg-blue-100 text-blue-700',
+};
+---
+
+<BaseLayout {...seo}>
+  <div class="max-w-6xl mx-auto px-4 py-12">
+    <header class="mb-10">
+      <h1 class="text-3xl font-extrabold text-gray-900 mb-3">Product Reviews</h1>
+      <p class="text-gray-500 max-w-xl">
+        Quick takes and deep dives on notable new launches from Product Hunt. Updated weekly.
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {reviews.map((r) => (
+        <a href={`/reviews/${r.slug}/`}
+          class="group block border border-gray-200 rounded-xl p-6 hover:border-brand-400 hover:shadow-md transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class={`text-xs font-semibold px-2 py-1 rounded-full ${categoryColors[r.category] ?? 'bg-gray-100 text-gray-600'}`}>
+              {r.category}
+            </span>
+            <span class="text-xs font-semibold text-orange-500 bg-orange-50 px-2 py-1 rounded-full">New</span>
+          </div>
+          <h2 class="text-lg font-bold text-gray-900 group-hover:text-brand-600 transition-colors mb-2">
+            {r.product}
+          </h2>
+          <p class="text-sm text-gray-500 leading-relaxed">{r.tagline}</p>
+          <p class="text-xs text-gray-400 mt-4">{r.publishDate}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

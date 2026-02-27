@@ -1,0 +1,149 @@
+---
+/**
+ * VSLayout — 对比页模版
+ *
+ * Frontmatter 字段：
+ *   title         文章标题
+ *   description   Meta description
+ *   keywords      关键词数组
+ *   productA      产品A名称
+ *   productB      产品B名称
+ *   summaryA      产品A一句话介绍
+ *   summaryB      产品B介绍
+ *   winner        胜出方（productA名 / productB名 / 'tie'）
+ *   winnerReason  胜出理由（1句）
+ *   publishDate   发布日期
+ *   updatedDate   更新日期（可选）
+ *   features      对比表格行 { feature, a, b }[]
+ */
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+const { frontmatter } = Astro.props;
+
+const {
+  title,
+  description,
+  keywords = [],
+  productA,
+  productB,
+  summaryA,
+  summaryB,
+  winner,
+  winnerReason,
+  publishDate,
+  updatedDate,
+  features = [],
+} = frontmatter;
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  author: { '@type': 'Organization', name: 'HuntedRadar' },
+  publisher: {
+    '@type': 'Organization',
+    name: 'HuntedRadar',
+    url: 'https://huntedradar.com',
+  },
+  datePublished: publishDate,
+  ...(updatedDate ? { dateModified: updatedDate } : {}),
+};
+
+const breadcrumbs = [
+  { label: 'Home',    href: '/' },
+  { label: 'VS',      href: '/vs/' },
+  { label: `${productA} vs ${productB}` },
+];
+
+const isATie = winner === 'tie';
+---
+
+<BaseLayout title={title} description={description} keywords={keywords} schema={schema}>
+  <div class="max-w-4xl mx-auto px-4 py-10">
+
+    <Breadcrumb items={breadcrumbs} />
+
+    <!-- 头部 -->
+    <header class="mb-10 text-center">
+      <div class="flex items-center gap-2 justify-center mb-3">
+        <time class="text-xs text-gray-400" datetime={publishDate}>{publishDate}</time>
+        {updatedDate && <span class="text-xs text-gray-400">· Updated {updatedDate}</span>}
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+        {title}
+      </h1>
+    </header>
+
+    <!-- 产品对决卡片 -->
+    <div class="grid grid-cols-2 gap-4 mb-10">
+      {[
+        { name: productA, summary: summaryA, isWinner: !isATie && winner === productA },
+        { name: productB, summary: summaryB, isWinner: !isATie && winner === productB },
+      ].map((p) => (
+        <div class={`rounded-xl border-2 p-6 text-center transition-all
+          ${p.isWinner
+            ? 'border-brand-500 bg-brand-50'
+            : 'border-gray-200 bg-gray-50'}`}>
+          {p.isWinner && (
+            <span class="inline-block text-xs font-bold bg-brand-500 text-white px-3 py-1 rounded-full mb-3">
+              ✓ Winner
+            </span>
+          )}
+          {isATie && (
+            <span class="inline-block text-xs font-bold bg-gray-400 text-white px-3 py-1 rounded-full mb-3">
+              Tie
+            </span>
+          )}
+          <h2 class="text-xl font-bold text-gray-900 mb-2">{p.name}</h2>
+          <p class="text-sm text-gray-500">{p.summary}</p>
+        </div>
+      ))}
+    </div>
+
+    <!-- 胜出原因 -->
+    {winnerReason && (
+      <div class="mb-10 border-l-4 border-brand-500 bg-brand-50 rounded-r-xl p-5">
+        <p class="text-sm font-semibold text-brand-900">
+          Quick Verdict: <span class="font-normal text-gray-700">{winnerReason}</span>
+        </p>
+      </div>
+    )}
+
+    <!-- 功能对比表 -->
+    {features.length > 0 && (
+      <div class="mb-12 overflow-x-auto">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Feature Comparison</h2>
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-gray-100">
+              <th class="text-left px-4 py-3 font-semibold text-gray-700 rounded-tl-lg">Feature</th>
+              <th class="text-center px-4 py-3 font-semibold text-brand-700">{productA}</th>
+              <th class="text-center px-4 py-3 font-semibold text-gray-700 rounded-tr-lg">{productB}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {features.map((row: { feature: string; a: string; b: string }, i: number) => (
+              <tr class={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                <td class="px-4 py-3 text-gray-600 font-medium">{row.feature}</td>
+                <td class="px-4 py-3 text-center text-gray-800">{row.a}</td>
+                <td class="px-4 py-3 text-center text-gray-800">{row.b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    <!-- 正文 -->
+    <article class="prose prose-gray max-w-none
+      prose-h2:text-2xl prose-h2:font-bold prose-h2:mt-10 prose-h2:mb-4
+      prose-h3:text-xl prose-h3:font-semibold prose-h3:mt-8 prose-h3:mb-3
+      prose-p:leading-relaxed prose-p:text-gray-700
+      prose-a:text-brand-600 prose-a:no-underline hover:prose-a:underline">
+      <slot />
+    </article>
+
+  </div>
+</BaseLayout>

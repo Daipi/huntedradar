@@ -1,0 +1,73 @@
+---
+/**
+ * SEOHead — 统一 TDK + canonical + OG + 结构化数据注入
+ * Props:
+ *   title       页面标题（不含站名，组件内自动拼接）
+ *   description 页面描述，150–160字符
+ *   keywords    关键词数组，3–5个
+ *   canonical   规范链接（默认当前 URL）
+ *   ogImage     OG 图片路径（默认 /og-default.png）
+ *   schema      JSON-LD 结构化数据对象（可选）
+ *   noindex     是否禁止索引（默认 false）
+ */
+interface Props {
+  title: string;
+  description: string;
+  keywords?: string[];
+  canonical?: string;
+  ogImage?: string;
+  schema?: object;
+  noindex?: boolean;
+}
+
+const SITE_NAME = 'HuntedRadar';
+const SITE_URL  = 'https://huntedradar.com';
+
+const {
+  title,
+  description,
+  keywords = [],
+  canonical = Astro.url.href,
+  ogImage = '/og-default.png',
+  schema,
+  noindex = false,
+} = Astro.props;
+
+const fullTitle   = `${title} | ${SITE_NAME}`;
+const ogImageFull = ogImage.startsWith('http') ? ogImage : `${SITE_URL}${ogImage}`;
+---
+
+<!-- ✦ TDK -->
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+{keywords.length > 0 && (
+  <meta name="keywords" content={keywords.join(', ')} />
+)}
+
+<!-- ✦ Canonical -->
+<link rel="canonical" href={canonical} />
+
+<!-- ✦ Robots -->
+{noindex
+  ? <meta name="robots" content="noindex, nofollow" />
+  : <meta name="robots" content="index, follow" />
+}
+
+<!-- ✦ Open Graph -->
+<meta property="og:type"        content="website" />
+<meta property="og:site_name"   content={SITE_NAME} />
+<meta property="og:title"       content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url"         content={canonical} />
+<meta property="og:image"       content={ogImageFull} />
+
+<!-- ✦ Twitter Card -->
+<meta name="twitter:card"        content="summary_large_image" />
+<meta name="twitter:title"       content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image"       content={ogImageFull} />
+
+<!-- ✦ JSON-LD 结构化数据 -->
+{schema && (
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+)}

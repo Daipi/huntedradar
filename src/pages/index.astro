@@ -1,0 +1,189 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// 首页 SEO 配置
+const seo = {
+  title: 'HuntedRadar — Track the Best New Products on Product Hunt',
+  description:
+    'HuntedRadar tracks every notable launch on Product Hunt — quick takes, key comparisons, and the products worth your attention. Updated weekly.',
+  keywords: ['product hunt reviews', 'new ai tools', 'product hunt tracker', 'ai tool reviews 2025'],
+  schema: {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'HuntedRadar',
+    url: 'https://huntedradar.com',
+    description: 'Tracking the best new products launching on Product Hunt.',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: 'https://huntedradar.com/reviews/?q={search_term_string}',
+      'query-input': 'required name=search_term_string',
+    },
+  },
+};
+
+// 动态读取最新 reviews（取最新 3 篇）
+const reviewFiles = import.meta.glob('./reviews/*.md', { eager: true });
+const featuredReviews = Object.entries(reviewFiles)
+  .map(([filepath, mod]: [string, any]) => {
+    const slug = filepath.replace('./reviews/', '').replace('.md', '');
+    const fm = mod.frontmatter;
+    return {
+      slug,
+      name: fm.product ?? slug,
+      tagline: fm.tagline ?? '',
+      category: fm.category ?? '',
+      publishDate: fm.publishDate ?? '',
+    };
+  })
+  .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
+  .slice(0, 3);
+
+// 动态读取最新 news（取最新 3 篇）
+const newsFiles = import.meta.glob('./news/*.md', { eager: true });
+const latestNews = Object.entries(newsFiles)
+  .map(([filepath, mod]: [string, any]) => {
+    const slug = filepath.replace('./news/', '').replace('.md', '');
+    const fm = mod.frontmatter;
+    return {
+      slug,
+      title: fm.title ?? slug,
+      description: fm.description ?? '',
+      tags: fm.tags ?? [],
+      publishDate: fm.publishDate ?? '',
+    };
+  })
+  .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
+  .slice(0, 3);
+
+const categoryColors: Record<string, string> = {
+  'Developer Tools': 'bg-purple-100 text-purple-700',
+  'AI Search':       'bg-blue-100 text-blue-700',
+  Security:          'bg-red-100 text-red-700',
+  'AI Automation':   'bg-blue-100 text-blue-700',
+  Productivity:      'bg-green-100 text-green-700',
+  Developer:         'bg-purple-100 text-purple-700',
+};
+---
+
+<BaseLayout {...seo}>
+
+  <!-- ✦ Hero -->
+  <section class="bg-gradient-to-br from-brand-50 to-white py-20 px-4">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="text-brand-600 font-semibold text-sm uppercase tracking-widest mb-3">
+        Product Hunt Tracker
+      </p>
+      <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+        Discover the Best New Products<br />Launching on Product Hunt
+      </h1>
+      <p class="text-lg text-gray-600 max-w-xl mx-auto mb-8">
+        HuntedRadar tracks every notable launch — quick takes, key comparisons,
+        and the products worth your attention. Updated weekly.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="/reviews/"
+          class="px-6 py-3 bg-brand-600 text-white font-semibold rounded-lg hover:bg-brand-700 transition-colors">
+          Browse Reviews
+        </a>
+        <a href="/news/"
+          class="px-6 py-3 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-colors">
+          Latest News
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ✦ Featured Reviews -->
+  <section class="max-w-6xl mx-auto px-4 py-16">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-2xl font-bold text-gray-900">Latest Reviews</h2>
+      <a href="/reviews/" class="text-brand-600 text-sm font-medium hover:underline">
+        View all →
+      </a>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {featuredReviews.map((item) => (
+        <a href={`/reviews/${item.slug}/`}
+          class="group block border border-gray-200 rounded-xl p-6 hover:border-brand-400 hover:shadow-md transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class={`text-xs font-semibold px-2 py-1 rounded-full ${categoryColors[item.category] ?? 'bg-gray-100 text-gray-600'}`}>
+              {item.category}
+            </span>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900 group-hover:text-brand-600 transition-colors mb-2">
+            {item.name}
+          </h3>
+          <p class="text-sm text-gray-500 leading-relaxed">{item.tagline}</p>
+          <p class="text-xs text-gray-400 mt-4">{item.publishDate}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- ✦ Latest News -->
+  <section class="bg-gray-50 py-16 px-4">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-2xl font-bold text-gray-900">Latest News</h2>
+        <a href="/news/" class="text-brand-600 text-sm font-medium hover:underline">
+          View all →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {latestNews.map((n) => (
+          <a href={`/news/${n.slug}/`}
+            class="group block bg-white border border-gray-200 rounded-xl p-6 hover:border-brand-400 hover:shadow-md transition-all">
+            <div class="flex flex-wrap gap-1 mb-3">
+              {n.tags.slice(0, 2).map((tag: string) => (
+                <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">#{tag}</span>
+              ))}
+            </div>
+            <h3 class="text-base font-bold text-gray-900 group-hover:text-brand-600 transition-colors mb-2 line-clamp-2">
+              {n.title}
+            </h3>
+            <p class="text-sm text-gray-500 line-clamp-2">{n.description}</p>
+            <p class="text-xs text-gray-400 mt-3">{n.publishDate}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ✦ Why HuntedRadar（SEO 正文，保证首页 800+ 字） -->
+  <section class="py-16 px-4">
+    <div class="max-w-3xl mx-auto prose prose-gray">
+      <h2>Why HuntedRadar?</h2>
+      <p>
+        Every day, hundreds of new products launch on Product Hunt. Most people don't have
+        time to sift through all of them. HuntedRadar does the filtering — we track every
+        notable launch and surface the ones worth paying attention to.
+      </p>
+      <h3>What We Cover</h3>
+      <p>
+        Our focus is on products at the intersection of AI, developer tooling, productivity, and
+        security. These are fast-moving categories where picking the wrong tool wastes hours.
+        We help you cut through the noise.
+      </p>
+      <ul>
+        <li><strong>Quick Takes</strong> — fast summaries of new launches, what they do and who they are for.</li>
+        <li><strong>Key Comparisons</strong> — side-by-side breakdowns for products where the choice is not obvious.</li>
+        <li><strong>Deep Dives</strong> — full reviews for products with strong search traction and real user demand.</li>
+        <li><strong>Weekly News</strong> — notable launches and updates you should know about.</li>
+      </ul>
+      <h3>How We Pick Products</h3>
+      <p>
+        We monitor Product Hunt daily and filter for products that show genuine traction — real
+        community engagement, active founding teams, and clear use cases. Not every launch gets
+        a full review, but every notable one gets covered.
+      </p>
+      <h3>Our Editorial Policy</h3>
+      <p>
+        HuntedRadar is independent. We are not paid by the products we cover.
+        When we include affiliate links, we label them clearly.
+        Depth of coverage varies by product — some get quick takes, others get full teardowns.
+        We always aim to tell you what the product actually is, not just what it claims to be.
+      </p>
+    </div>
+  </section>
+
+</BaseLayout>

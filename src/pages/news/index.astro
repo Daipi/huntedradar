@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const seo = {
+  title: 'News — Latest Product Hunt Launches & AI Tool Updates',
+  description: 'Weekly coverage of the most notable new products launching on Product Hunt. Stay ahead of the curve on AI tools, developer software, and productivity apps.',
+  keywords: ['product hunt news', 'new ai tools 2025', 'product hunt weekly launches'],
+};
+
+// 动态读取所有 news md 文件的 frontmatter
+const newsFiles = import.meta.glob('./*.md', { eager: true });
+
+const news = Object.entries(newsFiles)
+  .map(([filepath, mod]: [string, any]) => {
+    const slug = filepath.replace('./', '').replace('.md', '');
+    const fm = mod.frontmatter;
+    return {
+      slug,
+      title: fm.title ?? slug,
+      description: fm.description ?? '',
+      tags: fm.tags ?? [],
+      publishDate: fm.publishDate ?? '',
+    };
+  })
+  .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+---
+
+<BaseLayout {...seo}>
+  <div class="max-w-4xl mx-auto px-4 py-12">
+    <header class="mb-10">
+      <h1 class="text-3xl font-extrabold text-gray-900 mb-3">News</h1>
+      <p class="text-gray-500">Notable launches and updates from Product Hunt — updated weekly.</p>
+    </header>
+
+    <div class="space-y-6">
+      {news.map((n) => (
+        <a href={`/news/${n.slug}/`}
+          class="group block border border-gray-200 rounded-xl p-6 hover:border-brand-400 hover:shadow-md transition-all">
+          <div class="flex flex-wrap gap-2 mb-3">
+            {n.tags.map((tag: string) => (
+              <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                #{tag}
+              </span>
+            ))}
+          </div>
+          <h2 class="text-lg font-bold text-gray-900 group-hover:text-brand-600 transition-colors mb-2">
+            {n.title}
+          </h2>
+          <p class="text-sm text-gray-500">{n.description}</p>
+          <p class="text-xs text-gray-400 mt-3">{n.publishDate}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
